@@ -1,0 +1,37 @@
+#!/bin/bash
+# LSF submit script for the 50 kb sliding-window greedy ISM scan.
+#
+# Set TCF7_WORK to the directory holding slide_greedy_api.py, the 50 kb
+# sequence file and the .env with ALPHAGENOME_API_KEY, and PYBIN to the
+# interpreter of the virtualenv that has `alphagenome` installed.
+# On the cluster these were an absolute /work3 path and its venv.
+#BSUB -J tcf7_slide_api
+#BSUB -q milan
+#BSUB -n 4
+#BSUB -R "span[hosts=1]"
+#BSUB -R "rusage[mem=8GB]"
+#BSUB -W 47:30
+#BSUB -o slide_api.%J.log
+#BSUB -e slide_api.%J.err
+
+TCF7_WORK=${TCF7_WORK:-$(pwd)}
+PYBIN=${PYBIN:-$TCF7_WORK/venv/bin/python}
+export TCF7_WORK
+
+CA=$($PYBIN -c "import certifi; print(certifi.where())")
+export CURL_CA_BUNDLE=$CA SSL_CERT_FILE=$CA REQUESTS_CA_BUNDLE=$CA
+
+$PYBIN "$TCF7_WORK/slide_greedy_api.py"
+rc=$?
+
+# Self-resubmission. The python script exits 3 only when it made progress AND
+# work remains, so this terminates on its own. Exit 1 (no progress) does not
+# resubmit, which prevents an infinite loop if something is broken.
+if [ $rc -eq 3 ]; then
+    echo "=== work remains, resubmitting automatically ==="
+    bsub < "$TCF7_WORK/slide_greedy_api.bsub"
+elif [ $rc -eq 0 ]; then
+    echo "=== ALL 49,991 WINDOWS COMPLETE, no resubmission ==="
+else
+    echo "=== exited with code $rc -- NOT resubmitting ==="
+fi

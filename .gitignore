@@ -1,0 +1,27 @@
+# Credentials -- never commit. slide_greedy_api.py reads ALPHAGENOME_API_KEY
+# from a .env file placed next to it.
+.env
+*.key
+*.pem
+
+# Result data. Not committed: the per-window scan output is ~12 MB and the
+# full edit/trace/panel tables run to several hundred MB. Regenerate with
+# the pipeline in README.md.
+*.csv
+*.npy
+tcf7_50kb_upstream.txt
+
+# Generated figures, except the one shown in the README
+*.png
+*.pdf
+!docs/*.png
+
+# Cluster job output
+*.log
+*.err
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
